@@ -8,6 +8,9 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust proxy (needed for Railway/Heroku/etc.)
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(cors({
     origin: true,
@@ -21,9 +24,11 @@ app.use(session({
     secret: process.env.SESSION_SECRET || 'bucket-list-secret-key-change-in-production',
     resave: false,
     saveUninitialized: false,
+    name: 'bucketlist.sid', // Custom session name
     cookie: {
-        secure: process.env.NODE_ENV === 'production', // Use secure cookies in production (HTTPS)
+        secure: 'auto', // Automatically use secure cookies when on HTTPS
         httpOnly: true,
+        sameSite: 'lax', // Helps with cookie delivery
         maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
     }
 }));
@@ -121,6 +126,8 @@ app.post('/api/login', (req, res) => {
             // User exists, set session
             req.session.userId = user.id;
             req.session.username = user.username;
+            console.log('Login successful - User ID:', user.id, 'Username:', user.username);
+            console.log('Session ID:', req.sessionID);
             res.json({ 
                 success: true, 
                 user: { id: user.id, username: user.username } 
@@ -134,6 +141,8 @@ app.post('/api/login', (req, res) => {
 
                 req.session.userId = this.lastID;
                 req.session.username = trimmedUsername;
+                console.log('New user created - User ID:', this.lastID, 'Username:', trimmedUsername);
+                console.log('Session ID:', req.sessionID);
                 res.json({ 
                     success: true, 
                     user: { id: this.lastID, username: trimmedUsername } 
@@ -175,6 +184,8 @@ app.get('/api/session', (req, res) => {
 // Middleware to check authentication
 function requireAuth(req, res, next) {
     if (!req.session.userId) {
+        console.error('Authentication failed - no userId in session');
+        console.error('Session data:', req.session);
         return res.status(401).json({ error: 'Authentication required' });
     }
     next();
