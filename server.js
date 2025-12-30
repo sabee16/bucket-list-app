@@ -32,17 +32,27 @@ app.use(session({
 app.use(express.static(path.join(__dirname)));
 
 // Database initialization
-const db = new sqlite3.Database('./bucketlist.db', (err) => {
+// Use a persistent path that works on Railway and other platforms
+const dbPath = process.env.DATABASE_PATH || './bucketlist.db';
+const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
         console.error('Error opening database:', err.message);
+        console.error('Database path:', dbPath);
     } else {
-        console.log('Connected to SQLite database');
+        console.log('Connected to SQLite database at:', dbPath);
         initializeDatabase();
     }
 });
 
 // Initialize database tables
 function initializeDatabase() {
+    // Enable foreign keys
+    db.run('PRAGMA foreign_keys = ON', (err) => {
+        if (err) {
+            console.error('Error enabling foreign keys:', err.message);
+        }
+    });
+
     // Users table
     db.run(`CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,6 +61,8 @@ function initializeDatabase() {
     )`, (err) => {
         if (err) {
             console.error('Error creating users table:', err.message);
+        } else {
+            console.log('Users table ready');
         }
     });
 
@@ -67,10 +79,23 @@ function initializeDatabase() {
         if (err) {
             console.error('Error creating bucket_items table:', err.message);
         } else {
-            console.log('Database tables initialized');
+            console.log('Bucket items table ready');
+            console.log('Database initialization complete');
         }
     });
 }
+
+// ============================================================================
+// HEALTH CHECK
+// ============================================================================
+
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'ok', 
+        database: db ? 'connected' : 'disconnected',
+        timestamp: new Date().toISOString()
+    });
+});
 
 // ============================================================================
 // AUTHENTICATION ROUTES
@@ -189,12 +214,22 @@ app.post('/api/items', requireAuth, (req, res) => {
         return res.status(400).json({ error: 'Item text is required' });
     }
 
+    if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+    }
+
     db.run(
         'INSERT INTO bucket_items (user_id, text) VALUES (?, ?)',
         [userId, text.trim()],
         function(err) {
             if (err) {
-                return res.status(500).json({ error: 'Failed to add item' });
+                console.error('Database error adding item:', err);
+                console.error('User ID:', userId);
+                console.error('Text:', text);
+                return res.status(500).json({ 
+                    error: 'Failed to add item',
+                    details: process.env.NODE_ENV === 'development' ? err.message : undefined
+                });
             }
 
             res.json({

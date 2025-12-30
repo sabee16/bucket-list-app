@@ -105,11 +105,11 @@ const TaskManager = {
     // Add a new item
     addItem: async (text) => {
         try {
-            await ApiClient.addItem(text);
-            return true;
+            const result = await ApiClient.addItem(text);
+            return { success: true, result };
         } catch (error) {
             console.error('Failed to add item:', error);
-            return false;
+            return { success: false, error: error.message || 'Unknown error' };
         }
     },
     
@@ -312,12 +312,14 @@ const App = {
             const text = input.value;
             
             if (text.trim()) {
-                const success = await TaskManager.addItem(text);
-                if (success) {
+                const result = await TaskManager.addItem(text);
+                if (result.success) {
                     input.value = '';
                     await App.loadUserData();
                 } else {
-                    alert('Failed to add item. Please try again.');
+                    const errorMsg = result.error || 'Failed to add item. Please try again.';
+                    alert(`Failed to add item: ${errorMsg}`);
+                    console.error('Add item error:', result);
                 }
             }
         });
