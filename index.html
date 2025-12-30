@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bucket List</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="screen">
+        <div class="container">
+            <h1>Bucket List</h1>
+            <p class="subtitle">Your personal adventure tracker</p>
+            <form id="login-form">
+                <input 
+                    type="text" 
+                    id="username-input" 
+                    placeholder="Enter your username" 
+                    required 
+                    autocomplete="off"
+                >
+                <button type="submit">Get Started</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="app-screen" class="screen hidden">
+        <div class="container">
+            <header class="app-header">
+                <div>
+                    <h1>Bucket List</h1>
+                    <p class="user-greeting">Welcome, <span id="current-username"></span>!</p>
+                </div>
+                <button id="logout-btn" class="logout-btn">Logout</button>
+            </header>
+
+            <div class="add-item-section">
+                <form id="add-item-form">
+                    <input 
+                        type="text" 
+                        id="new-item-input" 
+                        placeholder="What do you want to accomplish?" 
+                        required 
+                        autocomplete="off"
+                    >
+                    <button type="submit">Add Item</button>
+                </form>
+            </div>
+
+            <div class="bucket-list-container">
+                <h2>Your Bucket List</h2>
+                <ul id="bucket-list" class="bucket-list">
+                    <!-- Items will be dynamically added here -->
+                </ul>
+                <p id="empty-message" class="empty-message">Your bucket list is empty. Start adding items!</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
